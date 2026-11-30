@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TunewaveTV — Daniel Teixeira</title>
+<meta name="description" content="Case study: a cross-platform IPTV player for the Xtream Codes protocol — Python/Qt on Windows, rebuilt in Flutter for Windows and Android TV — built for 160k-title catalogs, hardened playback and privacy-first defaults.">
+<link rel="stylesheet" href="../css/style.css?v=7">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="window-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+    <nav class="tabs">
+      <a href="../index.html#top" class="tab">about.md</a>
+      <a href="../index.html#projects" class="tab">projects.tsx</a>
+      <a href="tunewavetv.html" class="tab" aria-current="page">tunewavetv.md</a>
+    </nav>
+    <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme" aria-pressed="false">
+      <span class="theme-icon" aria-hidden="true">◐</span>
+    </button>
+  </div>
+</header>
+
+<main class="case">
+
+  <p class="breadcrumb">
+    <a href="../index.html">~</a><span class="sep">/</span><a href="../index.html#projects">projects</a><span class="sep">/</span>tunewavetv
+  </p>
+
+  <header class="case-header">
+    <p class="case-kicker">// personal project &middot; in active development</p>
+    <h1 class="case-title">TunewaveTV</h1>
+    <p class="case-lede">
+      A cross-platform IPTV player for the Xtream Codes protocol — live TV, movies, series
+      and a multi-day TV guide — built to stay fast with very large catalogs, to run on
+      low-end TV hardware, and to be private by default.
+    </p>
+    <ul class="case-meta">
+      <li class="is-role">Sole developer</li>
+      <li>Flutter / Dart</li>
+      <li>Python · PySide6 / Qt</li>
+      <li>libmpv (media_kit)</li>
+      <li>SQLite FTS5</li>
+      <li>Windows</li>
+      <li>Android TV</li>
+    </ul>
+  </header>
+
+  <div class="tldr">
+    <p>
+      <strong>TL;DR —</strong> Started as a lightweight web app for a Samsung TV, became a
+      native <strong>Python / Qt</strong> desktop player for Windows, and is now being rebuilt
+      in <strong>Flutter</strong> so a single codebase runs on <strong>Windows, Android TV,
+      Google TV and Fire TV</strong>. The catalog lives in <strong>SQLite with FTS5</strong>
+      (160,000 movies indexed in about 1.8 s, searched in milliseconds), playback goes through
+      <strong>libmpv</strong> locked down against malicious playlists, credentials sit in the OS
+      secure store, and an optional <strong>VPN kill-switch</strong> stops every network request
+      when the VPN drops.
+    </p>
+  </div>
+
+  <section class="case-section">
+    <h2>Overview</h2>
+    <p>
+      Off-the-shelf IPTV players tend to struggle with large provider catalogs: they download
+      and keep everything in memory, render one element per channel, and fetch every logo up
+      front. TunewaveTV is my answer to that — a player that treats tens of thousands of
+      channels and hundreds of thousands of titles as a data-engineering problem, not a UI one.
+    </p>
+    <p>
+      It connects to any service that speaks the Xtream Codes API and covers live TV with fast
+      zapping, channel numbers, favourites and custom folders; movies and series with resume,
+      watched markers and automatic next episode; and an EPG with now / next and a full
+      channels × hours grid.
+    </p>
+  </section>
+
+  <section class="case-section">
+    <h2>Three generations</h2>
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr><th>Version</th><th>Stack</th><th>Why it exists</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Smart TV</td>
+            <td>JavaScript · Tizen · Samsung AVPlay</td>
+            <td>Lightweight player for a Samsung TV that loads one category at a time and keeps only ~16 list rows in the DOM.</td>
+          </tr>
+          <tr>
+            <td>Windows (current release)</td>
+            <td>Python 3.13 · PySide6 · Qt Multimedia</td>
+            <td>Full desktop player: VOD, series, guide, signal-quality tooling, privacy features.</td>
+          </tr>
+          <tr>
+            <td>Cross-platform (in progress)</td>
+            <td>Flutter · Dart · media_kit (libmpv) · SQLite</td>
+            <td>One codebase for Windows and Android TV / Google TV / Fire TV, with the same player everywhere.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      One decision along the way is worth calling out: the Python release originally played
+      video through libmpv, but Windows <strong>Smart App Control</strong> began blocking the
+      unsigned <code>libmpv-2.dll</code> and the app stopped launching. I moved it to
+      <strong>Qt Multimedia</strong>, whose FFmpeg binaries are signed by The Qt Company and
+      LGPL-licensed — which also keeps the door open for a Microsoft Store release.
+    </p>
+  </section>
+
+  <section class="case-section">
+    <h2>Architecture (Flutter)</h2>
+    <pre class="diagram">ui/            login · live TV · guide · movies / series · fullscreen video · settings
+  │              D-pad focus, CH+/CH−, Guide and Menu keys for TV remotes
+  ▼
+estado/        session state: catalog, favourites, folders, quality, positions, playback
+  │
+  ├─ dados/xtream.dart        Xtream Codes client (dio)
+  ├─ nucleo/base_dados.dart   SQLite + FTS5 catalog, bulk writes in an Isolate
+  ├─ nucleo/armazenamento     settings · credentials (DPAPI / Android Keystore)
+  ├─ servicos/leitor.dart     media_kit / libmpv: hardened options, retry, .ts → .m3u8
+  ├─ servicos/sonda.dart      headless signal probe (no video, no audio)
+  ├─ servicos/velocidade      internet speed test + "network or server?" diagnosis
+  ├─ servicos/vpn.dart        VPN kill-switch
+  └─ servicos/imagens.dart    logos / posters — opt-in, cached, only through the VPN</pre>
+  </section>
+
+  <section class="case-section">
+    <h2>Performance</h2>
+    <div class="metrics">
+      <div class="metric"><span class="metric-value">~0.7 s</span><span class="metric-label">channel start</span></div>
+      <div class="metric"><span class="metric-value">~0.3 s</span><span class="metric-label">zapping between channels</span></div>
+      <div class="metric"><span class="metric-value">~1.8 s</span><span class="metric-label">to index 160k movies</span></div>
+      <div class="metric"><span class="metric-value">15k+</span><span class="metric-label">channels in a virtualised list</span></div>
+    </div>
+    <ul class="bullets">
+      <li>
+        <strong>SQLite + FTS5 instead of JSON caches</strong>: the full catalog is written in a
+        background <code>Isolate</code> so the UI never stalls, and prefix search is
+        accent-insensitive (<code>unicode61 remove_diacritics</code>). Lists are paginated.
+      </li>
+      <li>
+        <strong>Load once, refresh in the background</strong>: channels refresh after 6 h and
+        VOD after 12 h, so startup is instant even with a huge provider.
+      </li>
+      <li>
+        <strong>EPG on demand</strong>: now / next is only requested for the rows actually on
+        screen, three at a time.
+      </li>
+      <li>
+        <strong>Fast zapping</strong>: only the channel the user stops on is opened; a failed
+        <code>.ts</code> stream is retried (single-connection accounts) and then falls back to
+        <code>.m3u8</code>, with automatic reconnection.
+      </li>
+    </ul>
+  </section>
+
+  <section class="case-section">
+    <h2>Security &amp; privacy</h2>
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr><th>Area</th><th>Approach</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Credentials</td>
+            <td>OS secure storage — DPAPI on Windows, Keystore on Android. Never shown in error messages.</td>
+          </tr>
+          <tr>
+            <td>Player hardening</td>
+            <td>libmpv restricted to <code>http</code>, <code>https</code>, <code>tcp</code>, <code>tls</code> and <code>crypto</code>; <code>load-unsafe-playlists=no</code>, so a server-supplied <code>.m3u8</code> cannot open local files; no on-disk stream cache; logging limited to errors so stream URLs (which carry credentials) are never written out.</td>
+          </tr>
+          <tr>
+            <td>VPN kill-switch</td>
+            <td>Optional: with the chosen VPN adapter down, the app makes no internet requests at all and stops playback. The first check runs before any request is made.</td>
+          </tr>
+          <tr>
+            <td>Third-party requests</td>
+            <td>Logos and posters are <strong>off by default</strong> — each one would reveal the user's IP to an image host. Fonts are bundled, so there are no font-server requests either.</td>
+          </tr>
+          <tr>
+            <td>Server text</td>
+            <td>Never interpreted as HTML; file extensions are validated before they go into a URL.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="case-section">
+    <h2>Signal-quality tooling</h2>
+    <ul class="bullets">
+      <li>
+        <strong>Live signal panel</strong>: resolution, frame rate, bitrate, buffer and dropouts
+        for the channel being watched, summarised as 0–4 bars. Each channel remembers its
+        resolution and score, so the list can be sorted or filtered by quality before opening anything.
+      </li>
+      <li>
+        <strong>Batch signal test</strong>: a headless player opens each channel in the list for
+        a few seconds and measures start time, resolution, dropouts and fps.
+      </li>
+      <li>
+        <strong>Network diagnosis</strong>: an on-demand speed test plus IPTV-server latency,
+        compared against the channel's bitrate, tells the user whether stuttering comes from
+        their own network or from the provider.
+      </li>
+    </ul>
+  </section>
+
+  <section class="case-section">
+    <h2>Screenshots</h2>
+    <div class="case-figures">
+      <figure class="case-figure">
+        <img src="../assets/tunewavetv/live-tv.png" width="1600" height="900" loading="lazy"
+             alt="Live TV screen: categories on the left, channel list with signal bars, video preview and a signal-quality panel.">
+        <figcaption>Live TV — categories, channel list with signal bars, now / next and signal quality.</figcaption>
+      </figure>
+      <figure class="case-figure">
+        <img src="../assets/tunewavetv/movies.png" width="1600" height="900" loading="lazy"
+             alt="Movies screen with a grid of recently added titles and filter pills.">
+        <figcaption>Movies — "For you" view with recently added titles.</figcaption>
+      </figure>
+      <figure class="case-figure">
+        <img src="../assets/tunewavetv/guide.png" width="1600" height="900" loading="lazy"
+             alt="Programme guide dialog for one channel, with the current programme highlighted.">
+        <figcaption>Per-channel guide with the current programme highlighted.</figcaption>
+      </figure>
+    </div>
+    <p class="dim">
+      Captured automatically by the integration test suite against a local mock server — every
+      channel, programme and title shown is generated test data.
+    </p>
+  </section>
+
+  <section class="case-section">
+    <h2>Testing</h2>
+    <ul class="bullets">
+      <li>
+        <strong>Unit tests</strong> for the Xtream client, the SQLite / FTS catalog, VPN
+        detection, diagnostics and the migration from the Python release.
+      </li>
+      <li>
+        <strong>Integration tests</strong> drive the real app on Windows against a mock Xtream
+        server: player start-up, zapping, the <code>.ts</code> → <code>.m3u8</code> fallback, a
+        dead channel and HLS security — plus a full UI walkthrough that captures the screenshots above.
+      </li>
+      <li>
+        The Python release has its own backend suite (DPAPI, Xtream live / VOD / series / guide,
+        caches, error paths) and a test that proves a hostile playlist cannot read local files.
+      </li>
+    </ul>
+  </section>
+
+  <section class="case-section">
+    <h2>Status</h2>
+    <p>
+      The Flutter version has reached feature parity on Windows (core, VOD, EPG and folders,
+      quality and privacy) and builds for Android TV with a Leanback manifest, banner and full
+      D-pad navigation. Video output on Android still has to be validated on real TV hardware —
+      the emulator cannot create the OpenGL ES context libmpv needs. Store publishing
+      (MSIX, Google Play, Amazon) comes next. On first launch it also migrates the user's
+      session from the Python release, so switching is seamless.
+    </p>
+  </section>
+
+  <section class="case-section">
+    <h2>My role</h2>
+    <p>
+      Sole developer across all three versions: architecture, player integration, data layer,
+      security model, UI and TV-remote navigation, the mock server and test suites, and the icon.
+    </p>
+  </section>
+
+  <nav class="case-nav">
+    <a href="../index.html#projects" class="btn btn-ghost">&larr; ./all-projects</a>
+    <span class="case-nav-links">
+      <a href="mms-platform.html" class="btn btn-ghost">MMS Platform &rarr;</a>
+    </span>
+  </nav>
+
+</main>
+
+<footer class="statusbar">
+  <div class="statusbar-inner">
+    <span class="branch"><span class="branch-dot" aria-hidden="true"></span>main</span>
+    <span class="statusbar-spacer"></span>
+    <span>UTF-8</span>
+    <span id="year"></span>
+  </div>
+</footer>
+
+<script src="../js/script.js"></script>
+<!-- Estatisticas de visitas (GoatCounter, sem cookies) -->
+<script data-goatcounter="https://danielmteixeira.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>

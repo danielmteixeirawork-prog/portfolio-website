@@ -21,6 +21,7 @@ deployed on GitHub Pages.
 - [`projects/gt-gest.html`](projects/gt-gest.html) — internal stock, tasks and customer management
 - [`projects/kiosk-manager.html`](projects/kiosk-manager.html) — kiosk fleet device management
 - [`projects/ems-discovery.html`](projects/ems-discovery.html) — network discovery and backup field tool
+- [`projects/tunewavetv.html`](projects/tunewavetv.html) — cross-platform IPTV player (personal project)
 
 ## Editing
 

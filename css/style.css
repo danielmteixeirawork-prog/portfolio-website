@@ -901,3 +901,24 @@ ul { margin: 0; padding: 0; list-style: none; }
   .stack-table th, .stack-table td { display: block; width: auto; }
   .stack-table th { border-bottom: 0; }
 }
+
+/* case-study screenshots */
+.case-figures {
+  display: grid;
+  gap: 18px;
+  margin: 0 0 1.8em;
+}
+.case-figure { margin: 0; }
+.case-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-sunken);
+}
+.case-figure figcaption {
+  font-size: 0.78rem;
+  color: var(--text-dim);
+  margin-top: 6px;
+}
